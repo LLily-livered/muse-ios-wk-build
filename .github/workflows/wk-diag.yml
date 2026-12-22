@@ -1,0 +1,60 @@
+name: Diehao WK Diag
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      DIEHAO_SERVER_URL: "https://sync.ai2026.loc.cc"
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack source and verify
+        run: |
+          unzip -q diehao-wk-diag-source.zip
+          test -f diehao-wk-diag/ci/build-ios-ci.sh
+          grep -q "WKDIAG" diehao-wk-diag/src-tauri/plugins/account-session/ios/Sources/AccountWebViewController.swift
+          grep -q "com.ldjx.accountmanager.wktest" diehao-wk-diag/src-tauri/tauri.conf.json
+          ls diehao-wk-diag | head -30
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: diehao-wk-diag/package-lock.json
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.x"
+          cache-dependency-path: diehao-wk-diag/src-tauri/mobile-sing-box/go.sum
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - name: Install iOS build dependencies
+        run: |
+          for pkg in xcodegen libimobiledevice cocoapods; do
+            command -v "$pkg" >/dev/null 2>&1 || brew install "$pkg" || true
+          done
+          xcodebuild -version
+      - name: Build
+        run: |
+          set -o pipefail
+          bash diehao-wk-diag/ci/build-ios-ci.sh 2>&1 | tee build.log
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: diehao-wk-diag
+          path: |
+            diehao-wk-diag/src-tauri/target/ios/diehao-wk-diag-v0.9.4.tipa
+            diehao-wk-diag/src-tauri/target/ios/diehao-wk-diag-v0.9.4.ipa
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wk-diag-build-log
+          path: build.log
+          if-no-files-found: ignore
