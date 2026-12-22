@@ -45,13 +45,13 @@ jobs:
           set -o pipefail
           bash diehao-wk-diag/ci/build-ios-ci.sh 2>&1 | tee build.log
       - uses: actions/upload-artifact@v4
-        if: success()
+        if: always()
         with:
           name: diehao-wk-diag
           path: |
             diehao-wk-diag/src-tauri/target/ios/diehao-wk-diag-v0.9.4.tipa
             diehao-wk-diag/src-tauri/target/ios/diehao-wk-diag-v0.9.4.ipa
-          if-no-files-found: error
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: always()
         with:
